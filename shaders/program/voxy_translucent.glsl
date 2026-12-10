@@ -13,8 +13,8 @@
 #undef SHADOW_SSRT
 #endif
 
-#ifdef PHOTON_LPV_ACTIVE
-#undef PHOTON_LPV_ACTIVE
+#ifdef COLORED_LIGHTS
+#undef COLORED_LIGHTS
 #endif
 
 vec3 ambient_color;

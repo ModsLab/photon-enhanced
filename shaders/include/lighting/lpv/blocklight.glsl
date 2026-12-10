@@ -39,8 +39,7 @@ vec3 get_lpv_blocklight(
 
         lpv_blocklight *= 1.25 * BLOCKLIGHT_I;
 
-#if defined COLORED_LIGHTS_VANILLA_LIGHTMAP_CONTRIBUTION && \
-    !(defined ML_BLOCKLIGHT_OCCLUSION && defined WORLD_OVERWORLD)
+#ifdef COLORED_LIGHTS_VANILLA_LIGHTMAP_CONTRIBUTION
         float vanilla_lightmap_contribution
             = exp2(-4.0 * dot(lpv_blocklight, luminance_weights_rec2020));
 #if COLORED_LIGHTS_VANILLA_LIGHTMAP_CONTRIBUTION_FALLOFF \

@@ -9,7 +9,7 @@
 #include "/include/utility/phase_functions.glsl"
 #include "/include/utility/spherical_harmonics.glsl"
 
-#ifdef PHOTON_LPV_ACTIVE
+#ifdef COLORED_LIGHTS
 #include "/include/lighting/lpv/blocklight.glsl"
 #endif
 
@@ -68,9 +68,13 @@ float get_blocklight_falloff(float blocklight, float skylight, float ao) {
 float get_skylight_falloff(float skylight) {
 #if defined WORLD_OVERWORLD && defined ML_INTERIOR_LIGHTING
     float sky = clamp01(skylight);
-    float reach = mix(0.72, 0.23, ML_INTERIOR_WINDOW_REACH);
-    float window_fill = ML_INTERIOR_WINDOW_FILL * smoothstep(reach, 0.97, sky);
-    return mix(pow(sky, ML_INTERIOR_SKY_FALLOFF), sqr(sky), window_fill);
+    // Keep Photon's response near bright openings. Apply only a bounded
+    // reduction in dim areas, with no history shared between surfaces.
+    float shade = 1.0 - smoothstep(0.10, 0.53, sky);
+    float reach = mix(0.42, 0.12, ML_INTERIOR_WINDOW_REACH);
+    float window_fill = ML_INTERIOR_WINDOW_FILL * smoothstep(reach, 0.53, sky);
+    float strength = 1.0 - 2.0 / ML_INTERIOR_SKY_FALLOFF;
+    return sqr(sky) * (1.0 - strength * shade * (1.0 - window_fill));
 #elif defined WORLD_OVERWORLD
     return sqr(skylight);
 #else
@@ -143,7 +147,7 @@ vec3 get_block_lighting(
     vec3 mc_blocklight = (blocklight_falloff * directional_lighting)
         * (blocklight_scale * blocklight_color);
 
-#ifdef PHOTON_LPV_ACTIVE
+#ifdef COLORED_LIGHTS
     lighting += get_lpv_blocklight(
         scene_pos,
         flat_normal,
@@ -164,7 +168,7 @@ vec3 get_block_lighting(
 vec3 get_sky_lighting(
     Material material,
     vec3 bent_normal,
-    float ambient_skylight,
+    vec2 light_levels,
     float ao,
     float ambient_sss,
     float directional_lighting
@@ -175,7 +179,7 @@ vec3 get_sky_lighting(
     sh3 sky_sh_compat = sh3(sky_sh_0, sky_sh_1, sky_sh_2);
 
     vec3 skylight = sh_evaluate_irradiance(sky_sh_compat, bent_normal, ao);
-    skylight = mix(skylight_up, skylight, sqr(ambient_skylight));
+    skylight = mix(skylight_up, skylight, sqr(light_levels.y));
 #else
     vec3 skylight = ambient_color * ao;
     vec3 skylight_up = skylight;
@@ -191,7 +195,7 @@ vec3 get_sky_lighting(
         * mix(skylight, vec3(dot(skylight, luminance_weights_rec2020)), 0.5);
 #endif
 
-    lighting += skylight * get_skylight_falloff(ambient_skylight);
+    lighting += skylight * get_skylight_falloff(light_levels.y);
 
     return lighting;
 }
@@ -204,9 +208,6 @@ vec3 get_diffuse_lighting(
     vec3 bent_normal,
     vec3 shadows,
     vec2 light_levels,
-#if defined PROGRAM_DEFERRED4 && defined WORLD_OVERWORLD && defined ML_INTERIOR_LIGHTING
-    float ambient_skylight,
-#endif
     float ao,
     float ambient_sss,
     float sss_depth,
@@ -318,16 +319,12 @@ vec3 get_diffuse_lighting(
 
     // Skylight
 
-#if !(defined PROGRAM_DEFERRED4 && defined WORLD_OVERWORLD && defined ML_INTERIOR_LIGHTING)
-    float ambient_skylight = light_levels.y;
-#endif
-
 #if defined PHOTONICS_DIFFUSE
     if (is_lod) {
         lighting += get_sky_lighting(
             material,
             bent_normal,
-            ambient_skylight,
+            light_levels,
             ao,
             ambient_sss,
             directional_lighting
@@ -344,7 +341,7 @@ vec3 get_diffuse_lighting(
     lighting += get_sky_lighting(
         material,
         bent_normal,
-        ambient_skylight,
+        light_levels,
         ao,
         ambient_sss,
         directional_lighting
@@ -391,14 +388,11 @@ vec3 get_diffuse_lighting(
 
     float cave_fill = 0.15 * CAVE_LIGHTING_I;
 #ifdef ML_INTERIOR_LIGHTING
-    cave_fill *= mix(
-        ML_INTERIOR_AMBIENT,
-        1.0,
-        smoothstep(0.45, 1.0, ambient_skylight)
-    );
+    cave_fill *= mix(ML_INTERIOR_AMBIENT, 1.0, smoothstep(0.27, 0.60, light_levels.y));
 #endif
-    lighting += cave_fill * directional_lighting * ao *
-        (1.0 - sqr(ambient_skylight)) * (1.0 - 0.7 * darknessFactor);
+    lighting += cave_fill * directional_lighting * ao
+        * (1.0 - light_levels.y * light_levels.y)
+        * (1.0 - 0.7 * darknessFactor);
     lighting += nightVision * night_vision_scale * directional_lighting * ao;
 #endif
 

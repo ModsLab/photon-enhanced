@@ -3,10 +3,9 @@
 ModsLab Enhanced is a fork of SixthSurge’s Photon shader pack for Minecraft. Its controls are under **Shader Pack Settings → ModsLab Enhanced**, with English and Russian labels and tooltips.
 
 - **Eye adaptation** gradually adjusts exposure between dark interiors and bright daylight. The overexposure on exit builds and fades smoothly.
-- **Interior lighting** darkens unlit rooms while keeping soft skylight near openings. Changes in indirect light are smoothed over time on visible surfaces.
+- **Interior lighting** darkens unlit rooms while keeping soft skylight near openings. It keeps Photon's standard lighting response near bright openings and concentrates the extra darkening in dim areas.
 - **Window glare** brightens the outdoor view through framed openings, with adjustable glow and a choice of temporary or persistent glare.
 - **Cloud height** raises every Photon cloud layer by the same number of blocks and preserves the spacing between layers.
-- **Light leak prevention** improves shadows from thin geometry and accounts for closed doors, trapdoors, slabs, and stairs in the local block-light volume. Block-light occlusion requires Iris with custom image support.
 
 ![Screenshot](docs/images/rainbow.png)
 

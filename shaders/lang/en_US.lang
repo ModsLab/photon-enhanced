@@ -875,17 +875,8 @@ option.ML_WINDOW_HALO_STRENGTH.comment = Strength of the soft light spill over t
 option.ML_WINDOW_HALO_RADIUS = Window Glow Radius
 option.ML_WINDOW_HALO_RADIUS.comment = Approximate extent of the glow in pixels at 1080p. Scales with resolution.
 
-screen.modslab_occlusion = Light Leak Prevention
 option.ML_CLOUD_HEIGHT_OFFSET = Raise All Cloud Layers
 option.ML_CLOUD_HEIGHT_OFFSET.comment = Raises every Photon cloud layer by the same number of world blocks. Layer thickness and spacing stay the same.
-option.ML_CONTACT_OCCLUSION = Thin-Geometry Shadows
-option.ML_CONTACT_OCCLUSION.comment = Checks short-range opaque shadows separately so sunlight and moonlight stay blocked at thin surfaces, even with soft shadows enabled.
-option.ML_CONTACT_SHADOW_REACH = Contact Shadow Reach
-option.ML_CONTACT_SHADOW_REACH.comment = Maximum distance in blocks from a nearby blocker at which the additional contact test applies.
-option.ML_BLOCKLIGHT_OCCLUSION = Occlude Light From Blocks
-option.ML_BLOCKLIGHT_OCCLUSION.comment = Uses Photon's local light volume to block lamp and torch light at closed doors, trapdoors, slabs and stairs. Requires Iris custom images and shadows in the Overworld. Uses a 64-block volume unless Colored Lights is enabled.
 
 option.ML_EYE_GLARE_ATTACK = Glare Rise Time
 option.ML_EYE_GLARE_ATTACK.comment = Seconds to reach half the exit glare after stepping into the light. Higher values soften the onset.
-option.ML_INTERIOR_TRANSITION_HALF_LIFE = Interior Lighting Half-Life
-option.ML_INTERIOR_TRANSITION_HALF_LIFE.comment = Seconds for indirect light on a surface to travel halfway to its new level. Zero disables temporal smoothing.

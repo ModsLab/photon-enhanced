@@ -185,31 +185,6 @@ vec3 shadow_pcf(
     return shadow * color;
 }
 
-#ifdef ML_CONTACT_OCCLUSION
-float get_contact_shadow_visibility(vec3 scene_pos, float NoL) {
-    // Use the receiver's actual position so the regular normal bias cannot
-    // skip across a thin blocker. Offset the comparison along the light.
-    vec3 light_space = transform(shadowModelView, scene_pos);
-    vec3 clip_pos = project_ortho(shadowProjection, light_space);
-    vec3 screen_pos = distort_shadow_space(clip_pos) * 0.5 + 0.5;
-    if (clamp01(screen_pos) != screen_pos) {
-        return 1.0;
-    }
-
-    float depth_per_block = abs(shadowProjection[2].z) * (SHADOW_DEPTH_SCALE * 0.5);
-    float receiver_bias = mix(0.13, 0.045, clamp01(NoL));
-    float near_visibility = texture(
-        shadowtex1, vec3(screen_pos.xy, screen_pos.z - depth_per_block * receiver_bias)
-    );
-    float far_visibility = texture(
-        shadowtex1, vec3(screen_pos.xy, screen_pos.z - depth_per_block * ML_CONTACT_SHADOW_REACH)
-    );
-
-    // React only to nearby opaque blockers. Distant penumbras can still soften.
-    return 1.0 - smoothstep(0.10, 0.75, far_visibility - near_visibility);
-}
-#endif
-
 vec3 get_filtered_shadows(
     vec3 scene_pos,
     vec3 flat_normal,
@@ -223,9 +198,6 @@ vec3 get_filtered_shadows(
 
     float NoL = dot(flat_normal, light_dir);
 
-#if defined WORLD_OVERWORLD && defined ML_CONTACT_OCCLUSION
-    vec3 contact_scene_pos = scene_pos;
-#endif
     vec3 bias = get_shadow_bias(scene_pos, flat_normal, NoL, skylight);
 
     // Light leaking prevention from Complementary Reimagined, used with
@@ -254,19 +226,6 @@ vec3 get_filtered_shadows(
         return vec3(1.0);
     }
 
-    float direct_visibility = 1.0;
-#if defined WORLD_OVERWORLD && defined ML_CONTACT_OCCLUSION
-    if (sss_amount < eps && NoL > 0.04) {
-        direct_visibility = min(
-            get_lightmap_light_leak_prevention(skylight),
-            get_contact_shadow_visibility(contact_scene_pos, NoL)
-        );
-    }
-    if (direct_visibility < eps) {
-        return vec3(0.0);
-    }
-#endif
-
     float dither = texelFetch(noisetex, ivec2(gl_FragCoord.xy) & 511, 0).b;
     dither = r1(frameCounter, dither);
 
@@ -280,7 +239,7 @@ vec3 get_filtered_shadows(
         return vec3(0.0); // now we can exit early for SSS blocks
     }
     if (blocker_search_result.x < eps) {
-        return vec3(direct_visibility); // Preserve nearby blockers missed by the filter.
+        return vec3(1.0); // blocker search empty handed => no occluders
     }
 
     float penumbra_size = 16.0 * SHADOW_PENUMBRA_SCALE
@@ -326,7 +285,7 @@ vec3 get_filtered_shadows(
     vec3 shadow = shadow_basic(shadow_screen_pos);
 #endif
 
-    return min(shadow, vec3(direct_visibility));
+    return shadow;
 }
 #endif
 

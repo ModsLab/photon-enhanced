@@ -1,12 +1,10 @@
 #if !defined INCLUDE_VERTEX_UTILITY
 #define INCLUDE_VERTEX_UTILITY
 
-#include "/include/misc/material_masks.glsl"
-
 uint get_material_mask() {
 #if defined PROGRAM_GBUFFERS_TERRAIN || defined PROGRAM_GBUFFERS_WATER
     // Terrain
-    return get_base_block_material(uint(max0(mc_Entity.x - 10000.0)));
+    return uint(max0(mc_Entity.x - 10000.0));
 #elif defined PROGRAM_GBUFFERS_ENTITIES \
     || defined PROGRAM_GBUFFERS_ENTITIES_TRANSLUCENT
     // Entities

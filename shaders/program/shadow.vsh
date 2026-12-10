@@ -64,7 +64,7 @@ uniform float time_midnight;
 uniform float biome_temperature;
 uniform float biome_humidity;
 
-#ifdef PHOTON_LPV_ACTIVE
+#ifdef COLORED_LIGHTS
 writeonly uniform uimage3D voxel_img;
 
 uniform int renderStage;
@@ -75,21 +75,19 @@ uniform int renderStage;
 // ------------
 
 #include "/include/lighting/shadows/distortion.glsl"
-#include "/include/misc/material_masks.glsl"
 #include "/include/vertex/displacement.glsl"
 
-#ifdef PHOTON_LPV_ACTIVE
+#ifdef COLORED_LIGHTS
 #include "/include/lighting/lpv/voxelization.glsl"
 #endif
 
 void main() {
     uv = gl_MultiTexCoord0.xy;
-    uint block_id = uint(max0(mc_Entity.x - 10000.0));
-    material_mask = get_base_block_material(block_id);
+    material_mask = uint(mc_Entity.x - 10000.0);
     tint = gl_Color.rgb;
 
-#if defined PHOTON_LPV_ACTIVE && !defined PROGRAM_SHADOW_ENTITIES
-    update_voxel_map(block_id);
+#if defined COLORED_LIGHTS && !defined PROGRAM_SHADOW_ENTITIES
+    update_voxel_map(material_mask);
 #endif
 
 #if defined WORLD_NETHER

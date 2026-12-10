@@ -512,9 +512,6 @@ const float wetnessHalflife         = 70.0;
 // ModsLab Enhanced
 
 #define ML_CLOUD_HEIGHT_OFFSET 0 // [0 8 16 24 32 48 64 80 96 128 160 192 224 256 320 384 448 512 640 768 896 1024]
-#define ML_CONTACT_OCCLUSION
-#define ML_CONTACT_SHADOW_REACH 3.0 // [0.5 0.75 1.0 1.5 2.0 2.5 3.0 4.0 5.0 6.0]
-#define ML_BLOCKLIGHT_OCCLUSION
 
 // Eye Adaptation
 #define ML_EYE_ADAPTATION
@@ -543,7 +540,6 @@ const float wetnessHalflife         = 70.0;
 
 // Interior Lighting
 #define ML_INTERIOR_LIGHTING
-#define ML_INTERIOR_TRANSITION_HALF_LIFE 0.35 // [0.00 0.10 0.18 0.25 0.35 0.50 0.75 1.00 1.50 2.00]
 #define ML_INTERIOR_AMBIENT 0.06 // [0.00 0.02 0.04 0.06 0.08 0.10 0.15 0.20 0.30 0.40 0.60 0.80 1.00]
 #define ML_INTERIOR_SKY_FALLOFF 4.0 // [2.0 2.5 3.0 3.5 4.0 4.5 5.0 6.0 7.0 8.0]
 #define ML_INTERIOR_WINDOW_FILL 0.65 // [0.00 0.10 0.20 0.30 0.40 0.50 0.65 0.75 0.85 0.95 1.00]

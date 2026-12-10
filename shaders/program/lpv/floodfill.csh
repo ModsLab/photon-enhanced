@@ -52,6 +52,6 @@ void main() {
     }
 }
 
-#ifndef PHOTON_LPV_ACTIVE
+#ifndef COLORED_LIGHTS
 #error "This program should be disabled if colored lights are disabled"
 #endif

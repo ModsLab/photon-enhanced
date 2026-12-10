@@ -55,7 +55,7 @@ uniform sampler2D colortex8; // Cloud shadow map
 
 uniform sampler2D depthtex0;
 
-#ifdef PHOTON_LPV_ACTIVE
+#ifdef COLORED_LIGHTS
 uniform sampler3D light_sampler_a;
 uniform sampler3D light_sampler_b;
 #endif

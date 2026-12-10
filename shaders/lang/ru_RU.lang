@@ -822,17 +822,8 @@ option.ML_WINDOW_HALO_STRENGTH.comment = Сила мягкого ореола, �
 option.ML_WINDOW_HALO_RADIUS = Радиус ореола
 option.ML_WINDOW_HALO_RADIUS.comment = Примерный размер ореола в пикселях при 1080p. Масштабируется с разрешением.
 
-screen.modslab_occlusion = Защита от утечек света
 option.ML_CLOUD_HEIGHT_OFFSET = Поднять все облака
 option.ML_CLOUD_HEIGHT_OFFSET.comment = Поднимает каждый слой облаков Photon на одинаковое число блоков. Толщина и расстояние между слоями сохраняются.
-option.ML_CONTACT_OCCLUSION = Тени от тонких блоков
-option.ML_CONTACT_OCCLUSION.comment = Дополнительно проверяет близкие непрозрачные преграды, чтобы мягкие тени не пропускали свет солнца и луны сквозь тонкие поверхности.
-option.ML_CONTACT_SHADOW_REACH = Дальность проверки тени
-option.ML_CONTACT_SHADOW_REACH.comment = Максимальное расстояние до близкой преграды в блоках, на котором действует дополнительная проверка.
-option.ML_BLOCKLIGHT_OCCLUSION = Преграды для света от блоков
-option.ML_BLOCKLIGHT_OCCLUSION.comment = Учитывает закрытые двери, люки, плиты и ступени при расчёте света от ламп и факелов. Требует Iris с поддержкой пользовательских текстур и включёнными тенями в Верхнем мире. Без цветного освещения объём расчёта составляет 64 блока по каждой стороне.
 
 option.ML_EYE_GLARE_ATTACK = Нарастание засветки
 option.ML_EYE_GLARE_ATTACK.comment = Время в секундах до половины силы засветки после выхода на свет. Большие значения смягчают начало перехода.
-option.ML_INTERIOR_TRANSITION_HALF_LIFE = Плавность освещения интерьера
-option.ML_INTERIOR_TRANSITION_HALF_LIFE.comment = Время в секундах до половины изменения рассеянного света на поверхности. Ноль отключает временное сглаживание.
