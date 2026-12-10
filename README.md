@@ -6,6 +6,8 @@ ModsLab Enhanced is a fork of SixthSurge’s Photon shader pack for Minecraft. I
 - **Interior lighting** darkens unlit rooms while keeping soft skylight near openings. It keeps Photon's standard lighting response near bright openings and concentrates the extra darkening in dim areas.
 - **Window glare** brightens the outdoor view through framed openings, with adjustable glow and a choice of temporary or persistent glare.
 - **Cloud height** raises every Photon cloud layer by the same number of blocks and preserves the spacing between layers.
+- **Volumetric rays** show sun and moon shafts through windows and gaps in the Overworld. Set intensity, forward scattering, range, sample count, moonlight strength, and strength in rain. This effect requires Shadows and also works with Volumetric Fog off.
+- **Directional lighting** keeps the light entering an opening more distinct by reducing indoor sky fill and reflected sunlight and tightening filtered shadows. With Colored Lights enabled on Iris, nearby block emitters use a voxel visibility check for a clear path to the surface. The block-light controls also offer optional occlusion checks in colored volumetric fog.
 
 ![Screenshot](docs/images/rainbow.png)
 

@@ -2,6 +2,11 @@
 #define INCLUDE_LIGHTING_LPV_BLOCKLIGHT
 
 #include "voxelization.glsl"
+#ifdef ML_DIRECT_BLOCKLIGHT
+#ifdef ML_DIRECTIONAL_LIGHT
+#include "directional.glsl"
+#endif
+#endif
 
 vec3 read_lpv_linear(vec3 pos) {
     if ((frameCounter & 1) == 0) {
@@ -52,6 +57,17 @@ vec3 get_lpv_blocklight(
 #else
         lpv_blocklight += mc_blocklight * vanilla_lightmap_contribution;
 #endif
+#endif
+
+#if defined ML_DIRECTIONAL_LIGHT && defined ML_DIRECT_BLOCKLIGHT
+        if (ML_DIRECT_BLOCK_FILL < 1.0 && max_of(lpv_blocklight) > eps) {
+#ifndef NO_NORMAL
+            float direct = get_lpv_direct_weight(voxel_pos + normal * 0.08, normal);
+#else
+            float direct = get_lpv_direct_weight(voxel_pos, vec3(0.0));
+#endif
+            lpv_blocklight *= mix(ML_DIRECT_BLOCK_FILL, 1.0, direct);
+        }
 #endif
 
         // Darkness effect

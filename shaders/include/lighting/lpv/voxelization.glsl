@@ -44,6 +44,10 @@ bool is_inside_voxel_volume(vec3 voxel_pos) {
     return clamp01(voxel_pos) == voxel_pos;
 }
 
+// ID ranges shared by LPV floodfill and direct visibility.
+bool is_lpv_emitter(uint block_id) { return 32u <= block_id && block_id < 80u; }
+bool is_lpv_translucent(uint block_id) { return 81u <= block_id && block_id < 97u; }
+
 #ifdef PROGRAM_SHADOW
 bool is_voxelized(uint block_id, bool vertex_at_grid_corner) {
     #if !defined COLORWHEEL

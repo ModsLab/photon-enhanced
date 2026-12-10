@@ -85,12 +85,8 @@ mat2x3 raymarch_water_fog(
             shadow_screen_pos.xy * shadowMapResolution * MC_SHADOW_QUALITY
         );
         float depth0 = texelFetch(shadowtex0, shadow_texel, 0).x;
-        float depth1 = texelFetch(shadowtex1, shadow_texel, 0).x;
-        float shadow = step(
-            float(clamp01(shadow_screen_pos) == shadow_screen_pos)
-                * shadow_screen_pos.z,
-            depth1
-        );
+        float shadow = clamp01(shadow_screen_pos) == shadow_screen_pos
+            ? textureLod(shadowtex1, shadow_screen_pos, 0.0) : 1.0;
 
         // Calculate sunlight transmittance through the volume
         float distance_traveled = abs(depth0 - shadow_screen_pos.z)

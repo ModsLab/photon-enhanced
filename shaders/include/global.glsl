@@ -53,6 +53,11 @@
 #include "/settings.glsl"
 
 #ifdef WORLD_OVERWORLD
+#ifdef ML_GODRAYS
+#ifdef SHADOW
+#define ML_GODRAYS_ACTIVE
+#endif
+#endif
 #ifdef ML_EYE_ADAPTATION
 #define ML_EYE_ADAPTATION_ACTIVE
 #endif

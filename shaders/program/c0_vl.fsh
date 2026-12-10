@@ -44,7 +44,7 @@ uniform sampler2D depthtex1;
 #ifndef WORLD_NETHER
 #ifdef SHADOW
 uniform sampler2D shadowtex0;
-uniform sampler2D shadowtex1;
+uniform sampler2DShadow shadowtex1;
 #ifdef SHADOW_COLOR
 uniform sampler2D shadowcolor0;
 #endif
@@ -102,7 +102,7 @@ uniform float time_midnight;
 //   Includes
 // ------------
 
-#if defined WORLD_OVERWORLD
+#if defined WORLD_OVERWORLD && (defined VL || defined ML_GODRAYS_ACTIVE)
 #include "/include/fog/overworld/raymarched.glsl"
 #endif
 
@@ -229,6 +229,15 @@ void main() {
 #else
     fog_scattering = vec3(0.0);
     fog_transmittance = vec3(1.0);
+#endif
+
+#ifdef ML_GODRAYS_ACTIVE
+    if (isEyeInWater == 0) {
+        vec3 scene_start_pos = gbufferModelViewInverse[3].xyz;
+        fog_scattering += raymarch_light_shafts(
+            scene_start_pos, scene_pos - scene_start_pos, depth0 == 1.0, dither
+        );
+    }
 #endif
 
 #if defined LPV_VL && defined COLORED_LIGHTS

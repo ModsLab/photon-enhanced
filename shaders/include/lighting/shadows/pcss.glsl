@@ -3,6 +3,7 @@
 
 #if defined SHADOW && (defined WORLD_OVERWORLD || defined WORLD_END)
 
+#include "/include/lighting/modslab_directional.glsl"
 #include "/include/lighting/shadows/common.glsl"
 #include "/include/lighting/shadows/distortion.glsl"
 #include "/include/utility/color.glsl"
@@ -271,6 +272,9 @@ vec3 get_filtered_shadows(
 #endif
 
 #ifdef SHADOW_PCF
+#if defined WORLD_OVERWORLD && defined ML_DIRECTIONAL_LIGHT
+    penumbra_size *= mix(1.0, ML_DIRECT_SHADOW_SOFTNESS, get_directional_enclosure(skylight));
+#endif
     vec3 shadow = shadow_pcf(
         shadow_screen_pos,
         shadow_clip_pos,

@@ -3,6 +3,7 @@
 
 #include "/include/lighting/bsdf.glsl"
 #include "/include/lighting/colors/blocklight_color.glsl"
+#include "/include/lighting/modslab_directional.glsl"
 #include "/include/misc/end_lighting_fix.glsl"
 #include "/include/surface/material.glsl"
 #include "/include/utility/fast_math.glsl"
@@ -155,6 +156,10 @@ vec3 get_block_lighting(
         ao * directional_lighting
     );
 #else
+#if defined ML_DIRECTIONAL_LIGHT && defined ML_DIRECT_BLOCKLIGHT
+    float exposure = smoothstep(0.25, 0.95, light_levels.x);
+    mc_blocklight *= mix(ML_DIRECT_BLOCK_FILL, 1.0, exposure * ao);
+#endif
     lighting += mc_blocklight;
 #endif
 
@@ -195,7 +200,11 @@ vec3 get_sky_lighting(
         * mix(skylight, vec3(dot(skylight, luminance_weights_rec2020)), 0.5);
 #endif
 
-    lighting += skylight * get_skylight_falloff(light_levels.y);
+    float sky_falloff = get_skylight_falloff(light_levels.y);
+#if defined WORLD_OVERWORLD && defined ML_DIRECTIONAL_LIGHT
+    sky_falloff *= mix(1.0, ML_DIRECT_SKY_FILL, get_directional_enclosure(light_levels.y));
+#endif
+    lighting += skylight * sky_falloff;
 
     return lighting;
 }
@@ -264,6 +273,10 @@ vec3 get_diffuse_lighting(
         bounced = 0.033 * (1.0 - shadows) * (1.0 - 0.1 * max0(normal.y))
             * pow1d5(ao + eps) * pow4(light_levels.y) * BOUNCED_LIGHT_I;
     }
+
+#if defined WORLD_OVERWORLD && defined ML_DIRECTIONAL_LIGHT
+    bounced *= mix(1.0, ML_DIRECT_SUN_BOUNCE, get_directional_enclosure(light_levels.y));
+#endif
 
     vec3 sss = sss_approx(
                    material.albedo,
@@ -389,6 +402,9 @@ vec3 get_diffuse_lighting(
     float cave_fill = 0.15 * CAVE_LIGHTING_I;
 #ifdef ML_INTERIOR_LIGHTING
     cave_fill *= mix(ML_INTERIOR_AMBIENT, 1.0, smoothstep(0.27, 0.60, light_levels.y));
+#endif
+#ifdef ML_DIRECTIONAL_LIGHT
+    cave_fill *= mix(1.0, ML_DIRECT_SKY_FILL, get_directional_enclosure(light_levels.y));
 #endif
     lighting += cave_fill * directional_lighting * ao
         * (1.0 - light_levels.y * light_levels.y)

@@ -204,6 +204,9 @@ void main() {
     // Add soft, low-energy daylight around the opening in HDR space.
     window_spill = vec3(0.97, 1.0, 1.05) *
         (0.12 * ML_WINDOW_HALO_STRENGTH * window_glare.y);
+#ifdef ML_DIRECTIONAL_LIGHT
+    window_spill *= ML_DIRECT_SKY_FILL;
+#endif
 #endif
 
     scene_color = scene_color * (exposure * exp2(glare_boost)) + window_spill;

@@ -148,6 +148,15 @@ vec3 get_lpv_fog_scattering(
 
         vec3 light = sqrt(sample_lpv(dithered_position_world));
         light *= sqrt(sqrt(light));
+#ifdef ML_DIRECT_BLOCK_FOG
+#if defined ML_DIRECTIONAL_LIGHT && defined ML_DIRECT_BLOCKLIGHT
+        if (ML_DIRECT_BLOCK_FILL < 1.0 && max_of(light) > eps) {
+            vec3 voxel_pos = scene_to_voxel_space(dithered_position_world - cameraPosition);
+            float direct = get_lpv_direct_weight(voxel_pos, vec3(0.0));
+            light *= mix(ML_DIRECT_BLOCK_FILL, 1.0, direct);
+        }
+#endif
+#endif
         mat2x3 coefficients = get_lpv_fog_coefficients(dithered_position_world)
             * step_length * distance_factor; // scattering, extinction
 
