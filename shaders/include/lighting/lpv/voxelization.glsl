@@ -3,7 +3,7 @@
 
 const ivec3 voxel_volume_size = ivec3(VOXEL_VOLUME_SIZE);
 
-#ifdef COLORED_LIGHTS
+#ifdef PHOTON_LPV_ACTIVE
 const float voxelDistance = 32.0;
 #endif
 
@@ -97,7 +97,13 @@ void update_voxel_map(uint block_id) {
     block_pos = fract(block_pos + cameraPosition);
     bool vertex_at_grid_corner = is_corner(block_pos, rcp(16.0) - 1e-3);
 
-    bool is_voxelized = is_voxelized(block_id, vertex_at_grid_corner);
+    bool opaque_partial = false;
+#if defined ML_BLOCKLIGHT_OCCLUSION && defined WORLD_OVERWORLD
+    opaque_partial = is_partial_light_occluder(block_id);
+#endif
+    block_id = opaque_partial ? 6u : get_base_block_material(block_id);
+    // Closed thin blockers may have no vertices on the voxel grid corners.
+    bool is_voxelized = is_voxelized(block_id, vertex_at_grid_corner || opaque_partial);
 
     // Prevent blocks that aren't part of another category in shaders.properties
     // from being treated as air
@@ -120,7 +126,7 @@ void update_voxel_map(uint block_id) {
 
     // Mark transparent light sources
     block_id
-        = (vertex_at_grid_corner) ? block_id : clamp(block_id + 128u, 0u, 255u);
+        = (vertex_at_grid_corner || opaque_partial) ? block_id : clamp(block_id + 128u, 0u, 255u);
 
     if (is_voxelized && is_inside_voxel_volume(voxel_pos)) {
         imageStore(voxel_img, ivec3(voxel_pos), uvec4(block_id, 0u, 0u, 0u));

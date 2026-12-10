@@ -68,7 +68,7 @@ uniform sampler2D colortex8; // cloud shadow map
 uniform sampler3D depthtex0; // atmosphere scattering LUT
 uniform sampler2D depthtex1;
 
-#ifdef COLORED_LIGHTS
+#ifdef PHOTON_LPV_ACTIVE
 uniform sampler3D light_sampler_a;
 uniform sampler3D light_sampler_b;
 #endif
@@ -321,10 +321,10 @@ void main() {
         vec4 ambient_10 = texelFetch(colortex6, p10, 0);
         vec4 ambient_01 = texelFetch(colortex6, p01, 0);
         vec4 ambient_11 = texelFetch(colortex6, p11, 0);
-        float ambient_depth_00 = texelFetch(colortex14, i, 0).x;
-        float ambient_depth_10 = texelFetch(colortex14, p10, 0).x;
-        float ambient_depth_01 = texelFetch(colortex14, p01, 0).x;
-        float ambient_depth_11 = texelFetch(colortex14, p11, 0).x;
+        vec4 ambient_data_00 = texelFetch(colortex14, i, 0);
+        vec4 ambient_data_10 = texelFetch(colortex14, p10, 0);
+        vec4 ambient_data_01 = texelFetch(colortex14, p01, 0);
+        vec4 ambient_data_11 = texelFetch(colortex14, p11, 0);
 
         // Unpack gbuffer data
 
@@ -419,10 +419,10 @@ void main() {
             - lin_z \
         ) \
     )
-        float w00 = depth_weight(ambient_depth_00) * (1.0 - f.x) * (1.0 - f.y);
-        float w10 = depth_weight(ambient_depth_10) * (f.x - f.x * f.y);
-        float w01 = depth_weight(ambient_depth_01) * (f.y - f.x * f.y);
-        float w11 = depth_weight(ambient_depth_11) * (f.x * f.y);
+        float w00 = depth_weight(ambient_data_00.x) * (1.0 - f.x) * (1.0 - f.y);
+        float w10 = depth_weight(ambient_data_10.x) * (f.x - f.x * f.y);
+        float w01 = depth_weight(ambient_data_01.x) * (f.y - f.x * f.y);
+        float w11 = depth_weight(ambient_data_11.x) * (f.x * f.y);
 #undef depth_weight
 
         vec4 ambient_upscaled;
@@ -545,6 +545,24 @@ void main() {
 
         // Diffuse lighting
 
+#if defined WORLD_OVERWORLD && defined ML_INTERIOR_LIGHTING
+        float ambient_skylight = light_levels.y;
+        if (!is_hand && !is_lod) {
+            vec4 source_skylight = vec4(
+                ambient_data_00.w, ambient_data_10.w, ambient_data_01.w, ambient_data_11.w
+            );
+            vec4 filtered_skylight = vec4(
+                ambient_data_00.z, ambient_data_10.z, ambient_data_01.z, ambient_data_11.z
+            );
+            vec4 weights = vec4(w00, w10, w01, w11) *
+                exp2(-12.0 * abs(source_skylight - light_levels.y));
+            float ambient_weight = dot(weights, vec4(1.0));
+            if (ambient_weight > 0.001) {
+                ambient_skylight = clamp01(dot(weights, filtered_skylight) / ambient_weight);
+            }
+        }
+#endif
+
         fragment_color = get_diffuse_lighting(
             material,
             position_scene,
@@ -553,6 +571,9 @@ void main() {
             bent_normal,
             shadows,
             light_levels,
+#if defined WORLD_OVERWORLD && defined ML_INTERIOR_LIGHTING
+            ambient_skylight,
+#endif
             ao,
             ambient_sss,
             sss_depth,

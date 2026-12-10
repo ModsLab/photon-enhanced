@@ -44,6 +44,29 @@ uniform vec2 view_pixel_size;
 #include "/include/utility/bicubic.glsl"
 #include "/include/utility/color.glsl"
 
+#ifdef ML_CAMERA_EFFECTS_ACTIVE
+#include "/include/post_processing/modslab_camera.glsl"
+#endif
+
+#ifdef ML_WINDOW_GLARE_ACTIVE
+vec2 get_window_glare() {
+    float room = get_camera_history(colortex5, window_room_texel, 0.0);
+    if (room <= 0.0) {
+        return vec2(0.0);
+    }
+
+    float adapted = get_camera_history(colortex5, window_adaptation_texel, 0.0);
+    float strength = room * mix(1.0 - adapted, 1.0, ML_WINDOW_PERSISTENCE);
+    vec2 coord = uv * taau_render_scale;
+    float mask = textureLod(colortex3, coord, 0.0).g;
+    float halo_lod = max0(log2(ML_WINDOW_HALO_RADIUS * taau_render_scale /
+        (1080.0 * view_pixel_size.y)));
+    float halo = textureLod(colortex3, coord, halo_lod).g;
+
+    return strength * vec2(mask, halo * (1.0 - mask));
+}
+#endif
+
 vec3 get_bloom() {
     // Upsample last bloom tile. 
 
@@ -167,7 +190,24 @@ void main() {
 #endif
 #endif
 
-    scene_color *= exposure;
+    float glare_boost = 0.0;
+    vec3 window_spill = vec3(0.0);
+
+#ifdef ML_EYE_ADAPTATION_ACTIVE
+    float exit_glare = get_camera_history(colortex5, exit_glare_texel, 0.0);
+    glare_boost = ML_EYE_EXIT_BOOST * exit_glare;
+#endif
+
+#ifdef ML_WINDOW_GLARE_ACTIVE
+    vec2 window_glare = get_window_glare();
+    glare_boost += ML_WINDOW_BOOST * window_glare.x;
+    // Add soft, low-energy daylight around the opening in HDR space.
+    window_spill = vec3(0.97, 1.0, 1.05) *
+        (0.12 * ML_WINDOW_HALO_STRENGTH * window_glare.y);
+#endif
+
+    scene_color = scene_color * (exposure * exp2(glare_boost)) + window_spill;
+
 
 #ifdef VIGNETTE
     scene_color *= vignette(uv);

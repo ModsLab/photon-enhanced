@@ -14,7 +14,7 @@
 layout(
     location = 0
 ) out vec4 ambient; // ao, ambient SSS, octahedrally encoded bent normal
-layout(location = 1) out vec2 ambient_history_data; // depth, pixel age
+layout(location = 1) out vec4 ambient_history_data; // depth, pixel age, filtered and current skylight
 
 /* RENDERTARGETS: 6,14 */
 
@@ -47,6 +47,9 @@ uniform vec3 previousCameraPosition;
 uniform float near;
 uniform float far;
 uniform float eyeAltitude;
+#if defined WORLD_OVERWORLD && defined ML_INTERIOR_LIGHTING
+uniform float frameTime;
+#endif
 
 uniform int frameCounter;
 
@@ -130,7 +133,7 @@ void main() {
 
     if (depth == 1.0) {
         ambient = vec4(1.0, 0.0, 0.0, 0.0);
-        ambient_history_data = vec2(0.0);
+        ambient_history_data = vec4(0.0);
         return;
     }
 
@@ -172,6 +175,34 @@ void main() {
         is_lod,
         bent_normal
     );
+#endif
+
+    vec2 skylight_history = vec2(0.0);
+#if defined WORLD_OVERWORLD && defined ML_INTERIOR_LIGHTING
+    float current_skylight =
+        unpack_unorm_2x8(texelFetch(colortex1, view_texel, 0).w).y;
+    skylight_history = vec2(current_skylight);
+    if (!is_lod && !is_hand && ML_INTERIOR_TRANSITION_HALF_LIFE > 0.0 &&
+        clamp01(previous_screen_pos) == previous_screen_pos) {
+        ivec2 history_size = textureSize(colortex14, 0);
+        ivec2 history_texel = min(ivec2(previous_screen_pos.xy * history_size), history_size - 1);
+        vec4 old_skylight = texelFetch(colortex14, history_texel, 0);
+        if (old_skylight.x > 0.0 && old_skylight.y > 0.0) {
+            float expected_depth = screen_to_view_space_depth(
+                gbufferProjectionInverse, previous_screen_pos.z
+            );
+            float history_depth = screen_to_view_space_depth(
+                gbufferProjectionInverse, 1.0 - old_skylight.x
+            );
+            float same_surface = 1.0 - smoothstep(0.10, 0.65, abs(expected_depth - history_depth));
+            float dt = clamp(frameTime, 0.0, 0.25);
+            float blend = 1.0 - exp2(-dt / max(0.01, ML_INTERIOR_TRANSITION_HALF_LIFE));
+            float delta = current_skylight - old_skylight.z;
+            float step_size = min(abs(delta), max(0.001, abs(delta) * blend));
+            float adapted = old_skylight.z + sign(delta) * step_size * float(dt > 0.0);
+            skylight_history.x = clamp01(mix(current_skylight, adapted, same_surface));
+        }
+    }
 #endif
 
     // Temporal accumulation
@@ -238,10 +269,10 @@ void main() {
         bent_normal = slerp(bent_normal, history_bent_normal, history_weight);
 
         ambient = vec4(ao, bent_normal.xy * 0.5 + 0.5);
-        ambient_history_data = vec2(1.0 - depth, pixel_age + 1.0);
+        ambient_history_data = vec4(1.0 - depth, pixel_age + 1.0, skylight_history);
     } else {
         ambient = vec4(ao, bent_normal.xy * 0.5 + 0.5);
-        ambient_history_data = vec2(0.0);
+        ambient_history_data = vec4(0.0, 0.0, skylight_history);
     }
 
     if (is_hand) {

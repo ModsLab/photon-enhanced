@@ -10,8 +10,8 @@
 
 // Blocky volumetric clouds
 
-const float blocky_clouds_altitude_l0 = BLOCKY_CLOUDS_ALTITUDE;
-const float blocky_clouds_altitude_l1 = BLOCKY_CLOUDS_ALTITUDE_2;
+const float blocky_clouds_altitude_l0 = BLOCKY_CLOUDS_ALTITUDE + float(ML_CLOUD_HEIGHT_OFFSET);
+const float blocky_clouds_altitude_l1 = BLOCKY_CLOUDS_ALTITUDE_2 + float(ML_CLOUD_HEIGHT_OFFSET);
 const float blocky_clouds_thickness = BLOCKY_CLOUDS_THICKNESS;
 
 float blocky_clouds_extinction_coeff

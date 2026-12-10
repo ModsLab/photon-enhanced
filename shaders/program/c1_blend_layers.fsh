@@ -21,8 +21,9 @@ layout(location = 0) out vec3 fragment_color;
 
 /* RENDERTARGETS: 0 */
 
-#ifdef BLOOMY_FOG
-layout(location = 1) out float bloomy_fog;
+#if defined BLOOMY_FOG || defined ML_CAMERA_EFFECTS_ACTIVE
+layout(location = 1) out vec4 effects_data;
+#define bloomy_fog effects_data.r
 
 /* RENDERTARGETS: 0,3 */
 #endif
@@ -61,8 +62,8 @@ uniform sampler2D shadowtex0;
 uniform sampler2D shadowtex1;
 #endif
 
-#ifdef DISTANT_HORIZONS
-uniform sampler2D colortex1; // distant water gbuffer
+#if defined DISTANT_HORIZONS || defined ML_CAMERA_EFFECTS_ACTIVE
+uniform sampler2D colortex1; // Solid gbuffer and distant water
 #endif
 
 #ifdef VOXY
@@ -206,6 +207,10 @@ vec4 smooth_filter(sampler2D sampler, vec2 coord) {
 
 void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);
+
+#if defined BLOOMY_FOG || defined ML_CAMERA_EFFECTS_ACTIVE
+    effects_data = vec4(0.0);
+#endif
 
     // Sample textures
 
@@ -511,5 +516,49 @@ void main() {
 #elif defined WORLD_END
     bloomy_fog = bloomy_fog * 0.5 + 0.5;
 #endif
+#endif
+
+#ifdef ML_CAMERA_EFFECTS_ACTIVE
+    // Only nearby opaque structure can frame an opening. A dark lightmap
+    // under leaves or a ground-facing pixel does not count as a ceiling.
+    if (!back_is_hand && !back_is_lod_terrain && !is_sky && isEyeInWater == 0) {
+        vec4 solid = texelFetch(colortex1, texel, 0);
+        uint material = uint(round(255.0 * unpack_unorm_2x8(solid.y).y));
+        bool non_structural = (material >= MATERIAL_SMALL_PLANTS &&
+            material <= MATERIAL_LEAVES) || material >= MATERIAL_ITEM ||
+            material == 80u || material == MATERIAL_WATER;
+        if (!non_structural) {
+            vec3 normal = decode_unit_vector(unpack_unorm_2x8(solid.z));
+            vec3 position = back_position_world - cameraPosition -
+                gbufferModelViewInverse[3].xyz;
+            float proximity = 1.0 - smoothstep(6.0, 12.0, length(position));
+            float ceiling = smoothstep(0.35, 0.65, -normal.y) *
+                smoothstep(0.12, 0.6, position.y);
+            float wall = 1.0 - smoothstep(0.25, 0.65, abs(normal.y));
+            effects_data.ba = proximity * vec2(ceiling, wall);
+        }
+    }
+#endif
+
+#ifdef ML_WINDOW_GLARE_ACTIVE
+    // Use the surface behind glass, including refracted sky and terrain.
+    vec2 background_uv = clamp01(refracted_uv) * taau_render_scale;
+    ivec2 background_texel = clamp(
+        ivec2(background_uv * view_res),
+        ivec2(0),
+        ivec2(view_res * taau_render_scale) - 1
+    );
+    float background_depth = texelFetch(depthtex1, background_texel, 0).r;
+    float skylight = unpack_unorm_2x8(texelFetch(colortex1, background_texel, 0).w).y;
+    float exterior = background_depth == 1.0
+        ? 1.0
+        : smoothstep(ML_WINDOW_SKYLIGHT, 1.0, skylight);
+    float distance_mask = smoothstep(0.9, 2.6, length(back_position_view));
+    float brightness = dot(max0(fragment_color), luminance_weights);
+    float highlight = smoothstep(0.24 * ML_WINDOW_BRIGHTNESS, ML_WINDOW_BRIGHTNESS, brightness);
+    if (!front_is_hand && !back_is_hand && isEyeInWater == 0) {
+        float visibility = 1.0 - clamp01(translucent_color.a);
+        effects_data.g = exterior * distance_mask * highlight * visibility;
+    }
 #endif
 }

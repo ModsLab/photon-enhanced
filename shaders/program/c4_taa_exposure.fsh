@@ -18,9 +18,15 @@ layout(location = 1) out vec4 result;
 
 in vec2 uv;
 
+#ifdef ML_CAMERA_EFFECTS_ACTIVE
+#include "/include/post_processing/modslab_camera.glsl"
+flat in vec4 modslab_camera;
+#endif
+
 flat in float exposure;
 
-#if DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM
+#if AUTO_EXPOSURE == AUTO_EXPOSURE_HISTOGRAM \
+    && DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM && !defined ML_EYE_ADAPTATION_ACTIVE
 flat in vec4[HISTOGRAM_BINS / 4] histogram_pdf;
 flat in float histogram_selected_bin;
 #endif
@@ -78,12 +84,14 @@ uniform vec2 taa_offset;
     1.0 // Increases ghosting but reduces flickering caused by aggressive
         // clipping
 
-/*
-(needed by vertex stage for auto exposure)
-#if AUTO_EXPOSURE != AUTO_EXPOSURE_OFF
+// The vertex-stage light meter samples the HDR scene before exposure.
+#if defined ML_EYE_ADAPTATION_ACTIVE || AUTO_EXPOSURE != AUTO_EXPOSURE_OFF
 const bool colortex0MipmapEnabled = true;
 #endif
- */
+
+#ifdef ML_CAMERA_EFFECTS_ACTIVE
+const bool colortex3MipmapEnabled = true;
+#endif
 
 vec3 min_of(vec3 a, vec3 b, vec3 c, vec3 d, vec3 f) {
     return min(a, min(b, min(c, min(d, f))));
@@ -244,7 +252,7 @@ vec3 neighborhood_clipping(
 }
 
 #if AUTO_EXPOSURE == AUTO_EXPOSURE_HISTOGRAM \
-    && DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM
+    && DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM && !defined ML_EYE_ADAPTATION_ACTIVE
 void draw_histogram(ivec2 texel) {
     const int width = 512;
     const int height = 256;
@@ -298,7 +306,7 @@ void main() {
         = catmull_rom_filter_fast_rgb(colortex5, previous_uv, 0.6);
     history_color = max0(history_color); // Eliminate NaNs in the history
 
-    float pixel_age = texelFetch(colortex5, ivec2(previous_uv * view_res), 0).a;
+    float pixel_age = max0(texelFetch(colortex5, ivec2(previous_uv * view_res), 0).a);
     pixel_age
         = max0(pixel_age * float(clamp01(previous_uv) == previous_uv) + 1.0);
 
@@ -382,12 +390,24 @@ void main() {
 
     // Store exposure in the alpha component of the bottom left texel of the
     // history buffer
-    if (texel == ivec2(0)) {
+    ivec2 output_texel = ivec2(gl_FragCoord.xy);
+    if (output_texel == ivec2(0)) {
         result.a = exposure;
     }
+#ifdef ML_CAMERA_EFFECTS_ACTIVE
+    if (output_texel == camera_darkness_texel) {
+        result.a = -1.0 - modslab_camera.x;
+    } else if (output_texel == exit_glare_texel) {
+        result.a = -1.0 - modslab_camera.y;
+    } else if (output_texel == window_adaptation_texel) {
+        result.a = -1.0 - modslab_camera.z;
+    } else if (output_texel == window_room_texel) {
+        result.a = -1.0 - modslab_camera.w;
+    }
+#endif
 
 #if AUTO_EXPOSURE == AUTO_EXPOSURE_HISTOGRAM \
-    && DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM
+    && DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM && !defined ML_EYE_ADAPTATION_ACTIVE
     draw_histogram(texel);
 #endif
 

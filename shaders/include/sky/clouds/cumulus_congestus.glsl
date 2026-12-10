@@ -6,7 +6,7 @@
 #include "common.glsl"
 
 const float clouds_cumulus_congestus_radius
-    = planet_radius + CLOUDS_CUMULUS_CONGESTUS_ALTITUDE;
+    = planet_radius + CLOUDS_CUMULUS_CONGESTUS_ALTITUDE + cloud_layer_height_offset;
 const float clouds_cumulus_congestus_thickness
     = CLOUDS_CUMULUS_CONGESTUS_ALTITUDE * CLOUDS_CUMULUS_CONGESTUS_THICKNESS;
 const float clouds_cumulus_congestus_top_radius

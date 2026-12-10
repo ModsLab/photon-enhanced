@@ -52,6 +52,30 @@
 
 #include "/settings.glsl"
 
+#ifdef COLORED_LIGHTS
+#define PHOTON_LPV_ACTIVE
+#elif defined WORLD_OVERWORLD && defined ML_BLOCKLIGHT_OCCLUSION && \
+    defined IRIS_FEATURE_CUSTOM_IMAGES && defined SHADOW
+#define PHOTON_LPV_ACTIVE
+#undef VOXEL_VOLUME_SIZE
+#define VOXEL_VOLUME_SIZE 64
+#undef VOXEL_VOLUME_CENTER
+#define VOXEL_VOLUME_CENTER VOXEL_VOLUME_CENTER_PLAYER
+#endif
+
+#ifdef WORLD_OVERWORLD
+#ifdef ML_EYE_ADAPTATION
+#define ML_EYE_ADAPTATION_ACTIVE
+#endif
+#ifdef ML_WINDOW_GLARE
+#define ML_WINDOW_GLARE_ACTIVE
+#endif
+#endif
+
+#if defined ML_EYE_ADAPTATION_ACTIVE || defined ML_WINDOW_GLARE_ACTIVE
+#define ML_CAMERA_EFFECTS_ACTIVE
+#endif
+
 // Photonics shorthand, 'PHOTONICS' is always defined by Photonics when it's
 // installed
 #if defined PHOTONICS && defined PHOTONICS_ENABLED

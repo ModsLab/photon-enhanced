@@ -19,4 +19,11 @@
 // Special material for dragon death beams
 #define MATERIAL_DRAGON_BEAM 103
 
+// IDs 200-231 carry the original material plus a voxel-occluder tag.
+bool is_partial_light_occluder(uint id) { return id >= 200u && id < 232u; }
+
+uint get_base_block_material(uint id) {
+    return is_partial_light_occluder(id) ? id - 200u : id;
+}
+
 #endif // INCLUDE_MISC_MATERIAL_MASKS

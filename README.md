@@ -1,8 +1,12 @@
-<br><br>
+# Photon — ModsLab Enhanced
 
-<h1 align = "center">Photon Shaders</h1>
+ModsLab Enhanced is a fork of SixthSurge’s Photon shader pack for Minecraft. Its controls are under **Shader Pack Settings → ModsLab Enhanced**, with English and Russian labels and tooltips.
 
-<p align = "center">A gameplay-focused shader pack for Minecraft</p>
+- **Eye adaptation** gradually adjusts exposure between dark interiors and bright daylight. The overexposure on exit builds and fades smoothly.
+- **Interior lighting** darkens unlit rooms while keeping soft skylight near openings. Changes in indirect light are smoothed over time on visible surfaces.
+- **Window glare** brightens the outdoor view through framed openings, with adjustable glow and a choice of temporary or persistent glare.
+- **Cloud height** raises every Photon cloud layer by the same number of blocks and preserves the spacing between layers.
+- **Light leak prevention** improves shadows from thin geometry and accounts for closed doors, trapdoors, slabs, and stairs in the local block-light volume. Block-light occlusion requires Iris with custom image support.
 
 ![Screenshot](docs/images/rainbow.png)
 
@@ -34,8 +38,8 @@
 * Once you have your preferred shader loader installed, simply place the downloaded zip file in your `.minecraft/shaderpacks` folder
 
 ### Downloads
-* [Releases](https://modrinth.com/shader/photon-shader/versions) (recommended)
-* [Lastest commit](https://github.com/sixthsurge/photon/archive/refs/heads/main.zip)
+* [ModsLab Enhanced source ZIP](https://github.com/ModsLab/photon-enhanced/archive/refs/heads/main.zip). Extract it and place the folder containing `shaders/` in your Minecraft shaderpacks folder.
+* [Original Photon releases](https://modrinth.com/shader/photon-shader/versions)
 
 ## Features
 * Fully revamped sky, lighting and water 
